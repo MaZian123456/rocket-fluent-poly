@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>网格预览</title>
+<style>
+:root{font-family:"Segoe UI","Microsoft YaHei UI",sans-serif;color:#173653;background:#edf3f7;--ink:#173653;--accent:#08695f}
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+[hidden]{display:none!important}
+header,footer,.line,.tools,nav,.switches,.modes{display:flex;align-items:center;gap:10px}
+header,footer{padding:12px 20px;background:white;justify-content:space-between}
+header{border-bottom:1px solid #cddbe4}
+h1{font-size:18px;margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+footer{border-top:1px solid #cddbe4;color:#466475;padding:8px 20px;font-size:12px;font-variant-numeric:tabular-nums}
+#source{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#counts{flex:none}
+button{font:inherit;font-size:13px;cursor:pointer;background:white;color:var(--ink);border:1px solid #cedee8;padding:7px 12px;white-space:nowrap;border-radius:7px}
+button:hover{background:#def1ec;color:var(--accent)}
+button.on,button[aria-pressed=true]{background:var(--accent);color:white;border-color:var(--accent)}
+button:focus-visible{outline:3px solid #f4932b}
+main{flex:1;min-height:0;display:flex;flex-direction:column;padding:13px 18px 10px;gap:10px}
+.line{justify-content:space-between}
+.tools{gap:4px}
+nav,.switches{min-width:0;overflow:auto;gap:6px}
+.switches{font-size:13px;gap:16px;flex:none}
+label{display:flex;align-items:center;white-space:nowrap;gap:5px}
+input{accent-color:var(--accent);margin:2px 1px}
+i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c)}
+.viewport{position:relative;flex:1;min-height:0;overflow:hidden;border-radius:12px;background:radial-gradient(ellipse at 52% 40%,#fff,#eaf1f6);border:1px solid #cadbe5;touch-action:none;cursor:grab;user-select:none}
+.viewport:active{cursor:grabbing}
+canvas{display:block;width:100%;height:100%;position:absolute;inset:0}
+.overlay{position:absolute;pointer-events:none;z-index:1;font-size:12px;line-height:1.6;background:#ffffffe0;border-radius:6px;padding:5px 10px;font-variant-numeric:tabular-nums}
+.tl{top:12px;left:12px;max-width:85%}
+.bl{bottom:12px;left:12px}
+.br{bottom:12px;right:12px}
+.hint{bottom:12px;left:50%;transform:translateX(-50%);white-space:nowrap}
+#pivot3{position:absolute;pointer-events:none;width:10px;height:10px;transform:translate(-50%,-50%);border-radius:50%;background:#ff901b;border:2px solid white;box-shadow:0 0 0 1px #263e4b,0 0 0 4px #ff901b55}
+.status{position:absolute;top:48%;left:50%;transform:translate(-50%,-50%);background:white;border-radius:8px;padding:12px 20px;box-shadow:0 6px 22px #193a551a}
+#center3,#point2{display:block;flex:none;font-size:12px;height:21px;line-height:20px;color:#28516a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#scale3,#scale2{display:block;white-space:nowrap;text-align:center;border-bottom:2px solid currentColor}
+#triad{width:88px;height:88px;padding:0;background:none}
+#section{background:#fcfdff}
+@media(max-width:820px){header{padding:8px;gap:6px}h1{font-size:15px}button{padding:6px 8px}main{padding:8px;gap:7px}.modes{gap:4px}.hint,#source{display:none}#triad{width:66px;height:66px}footer{padding:7px;font-size:11px}#counts{flex:auto}}
+</style>
+</head>
+<body>
+<header><h1 id="title"></h1>
+<div class="modes"><button id="surfaceMode" class="on" aria-pressed="true">三维表面</button><button id="sectionMode" aria-pressed="false">体网格切面</button></div>
+</header>
+<main id="solidPanel">
+<div class="line"><nav id="presets3" aria-label="预设视图"></nav><div class="tools"><button id="minus3" aria-label="缩小">−</button><button id="plus3" aria-label="放大">＋</button><button id="reset3">还原视图</button></div></div>
+<div class="switches" id="groups3"><label><input type="checkbox" id="wire3" checked>显示网格线</label></div>
+<div id="solidArea" class="viewport">
+<canvas id="solid" aria-label="三维多边形表面"></canvas><canvas id="cpu" hidden></canvas>
+<div id="pivot3" hidden></div><div class="overlay tl" id="solidTitle"></div>
+<svg id="triad" class="overlay bl" viewBox="0 0 96 96" aria-label="坐标轴"></svg>
+<div class="overlay hint">左键旋转　右键平移　滚轮缩放　双击确定旋转中心</div>
+<div class="overlay br"><span id="scale3"></span></div><div id="solidBusy" class="status" role="status">正在读取网格</div>
+</div>
+<output id="center3" role="status"></output>
+</main>
+<main id="cutPanel" hidden>
+<div class="line"><nav id="cuts" aria-label="预设切面"></nav><div class="tools"><button id="minus2" aria-label="切面缩小">−</button><button id="plus2" aria-label="切面放大">＋</button><button id="focus2" hidden>物面范围</button><button id="reset2">适配切面</button></div></div>
+<div class="switches"><label><input type="checkbox" id="inside" checked><i style="--c:#44657b"></i>内部截线</label><label><input type="checkbox" id="boundary" checked><i style="--c:#c35826"></i>边界截线</label><span id="plane"></span></div>
+<div class="viewport" id="section">
+<canvas id="slice" aria-label="体网格与平面交线"></canvas>
+<div class="overlay tl" id="cutTitle"></div><div class="overlay hint">拖动平移　滚轮缩放　双击适配切面</div>
+<div class="overlay br"><span id="scale2"></span></div><div id="cutBusy" class="status" role="status" hidden></div>
+</div>
+<output id="point2"></output></main>
+<!--REPORT-->
+<footer><span id="counts"></span><span id="source"></span></footer>
+<!--PAYLOAD-->
+<script type="application/json" id="solidMeta"><!--CONFIG--></script>
+<script type="text/plain" id="rasterScript"><!--RASTER--></script>
+<script>
+<!--SOLID-->
+<!--CUTS-->
+</script>
+</body>
+</html>

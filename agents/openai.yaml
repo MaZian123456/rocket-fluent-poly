@@ -1,0 +1,4 @@
+interface:
+  display_name: "火箭外流场 Fluent 多面体网格"
+  short_description: "用 Fluent 划分火箭非结构多面体网格，核验几何和边界层，生成可旋转的三维预览和体网格剖面"
+  default_prompt: "请用 $rocket-fluent-poly 处理这个数模，生成 Fluent 多面体网格，核验几何贴合、边界层和网格质量，并提供含三维表面和真实剖面的离线 HTML。"
